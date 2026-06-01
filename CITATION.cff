@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code or derived data, please cite the associated manuscript."
+title: "A Reproducible Colorectal-Derived Transcriptional Axis in Prostate Cancer: Cross-Platform Machine-Learning Characterization Using Public Data"
+authors:
+  - family-names: "[Last name]"
+    given-names: "[First name]"
+date-released: 2026-05-30
+license: MIT
+repository-code: "https://github.com/<USERNAME>/<REPO>"
