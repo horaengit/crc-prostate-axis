@@ -14,12 +14,23 @@ All analyses use publicly available data and were run in Python on Google Colab.
 - About 30% of prostate tumors are CRC-like-high (TCGA-PRAD 30.1%, SU2C 30.5%,
   Taylor 30.0%).
 - CRC-like status is predictable from non-signature genes under leakage-free
-  nested cross-validation (AUROC ~0.91); the signal is tumor-intrinsic, holding
-  after immunoglobulin and HLA genes are removed.
+  nested cross-validation (AUROC ~0.91); the signal is largely independent of
+  immune infiltration, holding after immunoglobulin and HLA genes are removed.
 - The frozen classifier generalizes externally: SU2C (metastatic, RNA-seq)
   AUROC 0.770; Taylor (localized, microarray) AUROC 0.892.
+- CRC-like-high tumors are enriched for proliferative programs (MYC, E2F, G2M)
+  and for ERG fusion and TP53 mutation, while depleted of SPOP mutation.
+- The axis correlates only weakly with proliferation markers (mean Spearman
+  ~0.23) and remains predictable in ERG-fusion-negative tumors (AUROC 0.825),
+  so it is not reducible to proliferation or to ERG status.
+- Results are robust to signature size (250-500 genes) and feature count
+  (2,000 vs 5,000), and the axis is not associated with progression-free
+  survival in TCGA-PRAD.
 - A LoRA-fine-tuned neural network does not outperform classical models at this
   sample size.
+
+The external analyses establish cross-cohort reproducibility of the
+transcriptional construct rather than independent biological validation.
 
 ## Structure
 
