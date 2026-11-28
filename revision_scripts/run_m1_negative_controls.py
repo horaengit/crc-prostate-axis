@@ -11,9 +11,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.metrics import roc_auc_score, average_precision_score
 import gseapy as gp
 
-REC_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\data\recount3"
-EXT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\data\external"
-OUT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\revision_results"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
+REC_DIR = os.path.join(BASE_DIR, "data", "recount3")
+EXT_DIR = os.path.join(BASE_DIR, "data", "external")
+OUT_DIR = os.path.join(BASE_DIR, "revision_results")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ANN = pd.read_csv(os.path.join(REC_DIR, "g026_gene_map.csv")).set_index("gene_id")

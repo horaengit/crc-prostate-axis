@@ -103,25 +103,14 @@ if __name__ == "__main__":
     gsea_all_df.to_csv(os.path.join(OUT_DIR, "carryover_2_hallmark_gsea_n497.csv"), index=False)
 
     # =========================================================================
-    # 3. MCP-Counter 9 Cell Types Correlation on Deduplicated TCGA-PRAD (n=497)
+    # 3. Official MCP-Counter 10 Cell Types Correlation on Deduplicated TCGA-PRAD (n=497)
     # =========================================================================
     print("\n--- 3. Computing Official MCP-Counter (Becht et al. 2016) Correlations on n=497 ---", flush=True)
-    # Official Becht et al. Genome Biology 2016 MCP-counter transcriptomic markers for 9 stromal/immune populations
-    MCP_MARKERS = {
-        "T cells": ["CD3D", "CD3E", "CD3G", "CD6", "SH2D1A", "TRAT1", "CD28", "ICOS"],
-        "CD8 T cells": ["CD8A", "CD8B"],
-        "Cytotoxic lymphocytes": ["GZMA", "GZMB", "GZMH", "PRF1", "GNLY", "KLRK1", "KLRB1", "KLRD1", "NKG7"],
-        "B lineage": ["CD19", "CD79A", "CD79B", "MS4A1", "BANK1", "BLK", "FCRL5", "PAX5"],
-        "NK cells": ["NCR1", "KIR2DL1", "KIR2DL3", "KIR2DL4", "KIR3DL1", "KIR3DL2", "KLRC1", "KLRF1"],
-        "Monocytic lineage": ["CD14", "CD163", "CSF1R", "FCGR2A", "MS4A6A", "SIGLEC1", "VSIG4", "AIF1"],
-        "Myeloid dendritic cells": ["CD1A", "CD1B", "CD1C", "CD1E", "CCL17", "CCL22", "CLEC10A"],
-        "Neutrophils": ["CEACAM8", "CXCR1", "CXCR2", "FCGR3B", "FPR1", "CSF3R", "S100A12"],
-        "Endothelial cells": ["CDH5", "CLDN5", "ECSCR", "ERG", "KDR", "MMRN1", "PCDH12", "PECAM1", "ROBO4", "TIE1", "VWF"],
-        "Fibroblasts": ["ACTA2", "COL1A1", "COL1A2", "COL3A1", "COL6A1", "COL6A2", "COL6A3", "DCN", "FAP", "LUM", "PDGFRA", "PDGFRB", "TAGLN"]
-    }
-    # Note: the manuscript lists 9 populations (fibroblasts, endothelial cells, and 7 immune populations: T cells, CD8 T cells, cytotoxic lymphocytes, B-cell lineage, NK cells, monocytic lineage, neutrophils / myeloid DCs)
+    mk_path = os.path.join(EXT_DIR, "mcp_counter_official_markers.csv")
+    mk = pd.read_csv(mk_path)
     mcp_rows = []
-    for pop_name, m_genes in MCP_MARKERS.items():
+    for pop_name, sub_mk in mk.groupby("population"):
+        m_genes = sub_mk["gene_symbol"].astype(str).tolist()
         pres_g = [g for g in m_genes if g in logcpm_sym_497.index]
         pop_score = logcpm_sym_497.loc[pres_g].mean(axis=0).to_numpy()
         r_adj, p_adj = stats.spearmanr(pop_score, sc_adj)
@@ -136,8 +125,8 @@ if __name__ == "__main__":
             "p_val_Unadjusted_Raw": p_raw
         })
     mcp_df = pd.DataFrame(mcp_rows)
-    mcp_df.to_csv(os.path.join(OUT_DIR, "carryover_3_mcp_counter_n497.csv"), index=False)
-    print(mcp_df.to_string(index=False), flush=True)
+    mcp_df.to_csv(os.path.join(OUT_DIR, "carryover_3_mcp_counter_official_n497.csv"), index=False)
+    print(mcp_df.drop(columns=["Marker_List"]).to_string(index=False), flush=True)
 
     # =========================================================================
     # 4. Proliferation Marker Correlations & Proliferation-Only Classifier AUROC on n=497
@@ -282,40 +271,4 @@ if __name__ == "__main__":
     rob_df = pd.DataFrame(rob_rows)
     rob_df.to_csv(os.path.join(OUT_DIR, "carryover_6_robustness_and_erg_negative_n497.csv"), index=False)
     print(rob_df.to_string(index=False), flush=True)
-
-    # =========================================================================
-    # 6. Export Locked 1,000-Gene Classifier Coefficients & Discovery Z-Score Parameters
-    # =========================================================================
-    print("\n--- 6. Exporting Locked 1,000-Gene Model Coefficients on n=497 ---", flush=True)
-    X_top2000_df = logcpm_497.loc[top2000].T
-    w_rows = []
-    for scheme_lbl, y_vec in [("Microenvironment_adjusted_n497", y_adj), ("Unadjusted_raw_n497", y_raw)]:
-        sel = SelectKBest(f_classif, k=1000).fit(X_top2000_df.to_numpy(), y_vec)
-        sel_gids = [top2000[i] for i in sel.get_support(indices=True)]
-        X_sel = X_top2000_df[sel_gids].to_numpy()
-        sc_fit = StandardScaler().fit(X_sel)
-        lr_fit = LogisticRegression(C=0.05, solver="liblinear", max_iter=1000).fit(sc_fit.transform(X_sel), y_vec)
-        w_rows.append({
-            "Scheme": scheme_lbl,
-            "gene_id": "INTERCEPT",
-            "gene_symbol": "INTERCEPT",
-            "coef_standardized": float(lr_fit.intercept_[0]),
-            "discovery_mean_log2cpm": 0.0,
-            "discovery_sd_log2cpm": 1.0,
-            "anova_F": np.nan
-        })
-        f_scores = sel.scores_[sel.get_support(indices=True)]
-        for gid, coef_val, m_val, sd_val, f_val in zip(sel_gids, lr_fit.coef_[0], sc_fit.mean_, sc_fit.scale_, f_scores):
-            w_rows.append({
-                "Scheme": scheme_lbl,
-                "gene_id": gid,
-                "gene_symbol": ID2SYM.get(gid, gid),
-                "coef_standardized": float(coef_val),
-                "discovery_mean_log2cpm": float(m_val),
-                "discovery_sd_log2cpm": float(sd_val),
-                "anova_F": float(f_val)
-            })
-    w_df = pd.DataFrame(w_rows)
-    w_df.to_csv(os.path.join(OUT_DIR, "locked_classifier_1000_genes_weights.csv"), index=False)
-    print(f"Saved locked_classifier_1000_genes_weights.csv ({len(w_df)} rows)", flush=True)
 

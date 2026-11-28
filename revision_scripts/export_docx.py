@@ -4,10 +4,12 @@ import shutil
 import docx
 from docx.shared import Pt
 
-ART_DIR = r"C:\Users\sunpa\.gemini\antigravity\brain\10d4739f-d391-4ff5-85c0-2282cbe8f232"
-SUB_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\submission_files"
-DL_DIR = r"c:\Users\sunpa\Downloads"
-REPO_MS_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\repo\manuscript"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
+ART_DIR = os.environ.get("AGY_ART_DIR", os.path.join(BASE_DIR, "submission_files"))
+SUB_DIR = os.path.join(BASE_DIR, "submission_files")
+DL_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
+REPO_MS_DIR = os.path.join(BASE_DIR, "repo", "manuscript") if os.path.exists(os.path.join(BASE_DIR, "repo")) else os.path.abspath(os.path.join(_HERE, "..", "manuscript"))
 os.makedirs(SUB_DIR, exist_ok=True)
 os.makedirs(REPO_MS_DIR, exist_ok=True)
 

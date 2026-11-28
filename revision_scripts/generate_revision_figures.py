@@ -9,10 +9,12 @@ from sklearn.metrics import roc_curve, roc_auc_score
 from sklearn.calibration import calibration_curve
 from lifelines import KaplanMeierFitter
 
-OUT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\revision_results"
-REPO_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\repo"
-FIG_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\revision_figures"
-ZEN_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\zenodo_deposit_package"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
+OUT_DIR = os.path.join(BASE_DIR, "revision_results")
+REPO_DIR = os.path.join(BASE_DIR, "repo") if os.path.exists(os.path.join(BASE_DIR, "repo")) else os.path.abspath(os.path.join(_HERE, ".."))
+FIG_DIR = os.path.join(BASE_DIR, "revision_figures")
+ZEN_DIR = os.path.join(BASE_DIR, "zenodo_deposit_package")
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(ZEN_DIR, exist_ok=True)
 
@@ -301,19 +303,18 @@ if __name__ == "__main__":
     prolif_df = pd.read_csv(os.path.join(OUT_DIR, "carryover_4_proliferation_benchmarks_n497.csv"))
     rob_df = pd.read_csv(os.path.join(OUT_DIR, "carryover_6_robustness_and_erg_negative_n497.csv"))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.0))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 5.6))
     p_sub = prolif_df.iloc[:11].copy()
     x_p = np.arange(len(p_sub))
     w_p = 0.36
-    ax1.barh(x_p - w_p/2, p_sub["Spearman_Microenv_Adj"].to_numpy(), height=w_p, color="#27ae60", label="Microenvironment-adjusted (n=497)")
-    ax1.barh(x_p + w_p/2, p_sub["Spearman_Unadjusted_Raw"].to_numpy(), height=w_p, color="#2471a3", label="Unadjusted raw ssGSEA (n=497)")
+    b1 = ax1.barh(x_p - w_p/2, p_sub["Spearman_Microenv_Adj"].to_numpy(), height=w_p, color="#27ae60", label="Microenvironment-adjusted (n=497)")
+    b2 = ax1.barh(x_p + w_p/2, p_sub["Spearman_Unadjusted_Raw"].to_numpy(), height=w_p, color="#2471a3", label="Unadjusted raw ssGSEA (n=497)")
     ax1.set_yticks(x_p)
-    ax1.set_yticklabels(p_sub["Feature"].str.replace("Marker: ", "").str.replace("Signature: ", "").to_numpy(), fontsize=8.5)
+    ax1.set_yticklabels(p_sub["Feature"].str.replace("Marker: ", "").str.replace("Signature: ", "").to_numpy(), fontsize=8.8)
     ax1.invert_yaxis()
-    ax1.set_xlim(0, 0.50)
-    ax1.set_xlabel("Spearman rank correlation (ρ) with CRC-like score", fontsize=9.2)
-    ax1.set_title("A. Proliferation marker and signature correlations (n=497)", fontsize=10.0, fontweight="bold")
-    ax1.legend(fontsize=8.2, frameon=False, loc="lower right")
+    ax1.set_xlim(0, 0.45)
+    ax1.set_xlabel("Spearman rank correlation (ρ) with CRC-like score", fontsize=9.5)
+    ax1.set_title("A. Proliferation marker & signature correlations (n=497)", fontsize=10.2, fontweight="bold")
 
     r_sub = pd.concat([
         pd.DataFrame([{
@@ -327,13 +328,15 @@ if __name__ == "__main__":
     ax2.barh(x_r - w_p/2, r_sub["Metric_Microenv_Adj"].to_numpy(), height=w_p, color="#27ae60", label="Microenvironment-adjusted (n=497)")
     ax2.barh(x_r + w_p/2, r_sub["Metric_Unadjusted_Raw"].to_numpy(), height=w_p, color="#2471a3", label="Unadjusted raw ssGSEA (n=497)")
     ax2.set_yticks(x_r)
-    ax2.set_yticklabels(r_sub["Analysis"].str.replace(" AUROC", "").to_numpy(), fontsize=8.2)
+    ax2.set_yticklabels(r_sub["Analysis"].str.replace(" AUROC", "").str.replace("5-fold", "").str.strip().to_numpy(), fontsize=8.8)
     ax2.invert_yaxis()
-    ax2.set_xlim(0.5, 1.0)
-    ax2.set_xlabel("5-fold cross-validated AUROC (TCGA-PRAD, n=497)", fontsize=9.2)
-    ax2.set_title("B. ERG-negative, proliferation-only & threshold/feature robustness", fontsize=10.0, fontweight="bold")
-    ax2.legend(fontsize=8.2, frameon=False, loc="lower right")
-    fig.tight_layout()
+    ax2.set_xlim(0.5, 1.00)
+    ax2.set_xlabel("5-fold cross-validated AUROC (TCGA-PRAD, n=497)", fontsize=9.5)
+    ax2.set_title("B. ERG-negative, proliferation-only & threshold/feature AUROC", fontsize=10.2, fontweight="bold")
+
+    fig.legend([b1, b2], ["Microenvironment-adjusted (n=497)", "Unadjusted raw ssGSEA (n=497)"],
+               loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=9.5, frameon=False)
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     save_fig_both(fig, "S1_Fig_robustness_and_proliferation")
 
     # S2 Fig: TCGA-CDR PFI Kaplan-Meier Curve & External BCR Forest Plot
@@ -388,11 +391,12 @@ if __name__ == "__main__":
         if f.endswith(".png") or f.endswith(".tif"):
             shutil.copy2(os.path.join(FIG_DIR, f), os.path.join(repo_rev_fig, f))
 
-    scr_root = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision"
+    scr_root = BASE_DIR
     for f in [
         "run_m5_m6_audit.py", "run_m1_negative_controls.py", "run_all_revision_analyses.py",
         "run_external_and_clinical.py", "run_m4_m8_survival.py", "run_bcr_external.py",
-        "run_carryover_reanalysis.py", "generate_revision_figures.py", "export_docx.py"
+        "run_carryover_reanalysis.py", "finalize_deposit_exports.py",
+        "generate_revision_figures.py", "export_docx.py"
     ]:
         p = os.path.join(scr_root, f)
         if os.path.exists(p):

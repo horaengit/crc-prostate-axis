@@ -15,9 +15,12 @@ from sklearn.decomposition import PCA
 from lifelines import KaplanMeierFitter, CoxPHFitter
 from lifelines.statistics import logrank_test, proportional_hazard_test
 
-REC_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\data\recount3"
-EXT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\data\external"
-OUT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\revision_results"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
+REC_DIR = os.path.join(BASE_DIR, "data", "recount3")
+EXT_DIR = os.path.join(BASE_DIR, "data", "external")
+OUT_DIR = os.path.join(BASE_DIR, "revision_results")
+REPO_DIR = os.path.join(BASE_DIR, "repo") if os.path.exists(os.path.join(BASE_DIR, "repo")) else os.path.abspath(os.path.join(_HERE, ".."))
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ANN = pd.read_csv(os.path.join(REC_DIR, "g026_gene_map.csv")).set_index("gene_id")
@@ -302,7 +305,7 @@ if __name__ == "__main__":
     # Also test strict inside-fold variance filtering (no global 2000 prefilter!) + Patient-Grouped 5-fold CV on all 505 samples
     expr_505 = prad_cnt[samples_505].astype(float)
     logcpm_505 = np.log2(expr_505 / expr_505.sum(axis=0) * 1e6 + 1.0)
-    orig_lab_505 = pd.read_csv(r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\repo\results\prostate\prad_crc_like_labels.csv").set_index("sample").loc[samples_505]
+    orig_lab_505 = pd.read_csv(os.path.join(REPO_DIR, "results", "prostate", "prad_crc_like_labels.csv")).set_index("sample").loc[samples_505]
     y_505 = orig_lab_505["crc_like_label"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=5)
     oof_505_grp = np.zeros(len(y_505))

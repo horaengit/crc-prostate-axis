@@ -4,8 +4,11 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-REC_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\data\recount3"
-OUT_DIR = r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\revision_results"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
+REC_DIR = os.path.join(BASE_DIR, "data", "recount3")
+OUT_DIR = os.path.join(BASE_DIR, "revision_results")
+REPO_DIR = os.path.join(BASE_DIR, "repo") if os.path.exists(os.path.join(BASE_DIR, "repo")) else os.path.abspath(os.path.join(_HERE, ".."))
 os.makedirs(OUT_DIR, exist_ok=True)
 
 ANN = pd.read_csv(os.path.join(REC_DIR, "g026_gene_map.csv")).set_index("gene_id")
@@ -327,7 +330,7 @@ if __name__ == "__main__":
     res_vpair_dl, sig_vpair_dl = meta_analyze(de_voom_paired, "DL")
 
     # Compare against original repo signature
-    orig_sig = pd.read_csv(r"C:\Users\sunpa\.gemini\antigravity\scratch\crc-prostate-revision\repo\results\signature\crc_meta_signature_400.csv")
+    orig_sig = pd.read_csv(os.path.join(REPO_DIR, "results", "signature", "crc_meta_signature_400.csv"))
     s_orig = set(orig_sig["gene_id"])
 
     print("\n--- Meta-Analysis & DE Framework Sensitivity Summary ---")
