@@ -80,7 +80,7 @@ figures/
 35. `carryover_5_tcga_8class_subtype_breakdown_n497.csv` — Subtype-specific CRC-like-high proportions across the 8-class TCGA molecular taxonomy on deduplicated `TCGA-PRAD` ($n = 333$ subtyped patients).
 36. `carryover_6_robustness_and_erg_negative_n497.csv` — `ERG`-fusion-negative 5-fold classifier AUROC ($n = 181$), quantile threshold sensitivity (50th, 66.7th, 70th, 75th percentiles), feature-count sensitivity ($2,000$ vs. $5,000$ genes), and signature-size sensitivity ($100$, $250$, $400$, $500$ genes) on $n = 497$ (`S1 Fig`).
 37. `ai_benchmark_results.csv` — Supplementary benchmark of the *de novo* low-rank-parameterized multilayer perceptron (`MLP`) against classical classifiers (`S7 Table`).
-38. `shap_gene_importance_noimmune.csv` — Non-signature `SHAP` feature attribution table for the immune-depleted linear classifier (`Fig 4`).
+38. `shap_gene_importance_noimmune.csv` — Non-signature linear `SHAP` feature attribution table for the deduplicated `TCGA-PRAD` locked 1,000-gene classifiers ($n = 497$; `Fig 4`).
 
 ---
 
