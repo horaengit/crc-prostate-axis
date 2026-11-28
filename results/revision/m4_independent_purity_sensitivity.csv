@@ -1,0 +1,2 @@
+Purity_Measure,Column,N_available,Spearman_with_Raw_CRC,Spearman_with_ESTIMATE_adj_CRC,Concordance_PurityResid_vs_Raw,Concordance_PurityResid_vs_ESTIMATE_adj
+TCGA Cell 2015 ABSOLUTE DNA Purity,ABSOLUTE_EXTRACT_PURITY,286,0.4581540510612027,0.2694257884636762,0.8552692493642429,0.8237700681859861

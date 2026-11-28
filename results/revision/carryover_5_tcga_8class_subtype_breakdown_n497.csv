@@ -1,0 +1,9 @@
+TCGA_Subtype,Total_n,High_n_Microenv_Adj,High_pct_Microenv_Adj,High_n_Unadjusted_Raw,High_pct_Unadjusted_Raw
+4-FLI1,4,3,75.0,2,50.0
+1-ERG,152,57,37.5,58,38.2
+2-ETV1,28,9,32.1,10,35.7
+3-ETV4,14,4,28.6,5,35.7
+5-SPOP,37,9,24.3,7,18.9
+6-FOXA1,9,2,22.2,1,11.1
+8-other,86,11,12.8,11,12.8
+7-IDH1,3,0,0.0,0,0.0
