@@ -8,27 +8,65 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.abspath(os.path.join(_HERE, "..", "..")) if os.path.basename(_HERE) == "revision_scripts" else _HERE
 ART_DIR = os.environ.get("AGY_ART_DIR", os.path.join(BASE_DIR, "submission_files"))
 SUB_DIR = os.path.join(BASE_DIR, "submission_files")
-DL_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
 REPO_MS_DIR = os.path.join(BASE_DIR, "repo", "manuscript") if os.path.exists(os.path.join(BASE_DIR, "repo")) else os.path.abspath(os.path.join(_HERE, "..", "manuscript"))
 os.makedirs(SUB_DIR, exist_ok=True)
 os.makedirs(REPO_MS_DIR, exist_ok=True)
 
-def clean_latex_and_md(txt):
+def pre_clean_math(txt):
     t = txt.strip()
+    # Replace escaped asterisk at start of footnote
+    t = t.replace(r'\*', '*')
+    t = t.replace(r'\%', '%')
+    t = t.replace(r'\{', '{').replace(r'\}', '}')
+    # Replace \text{...} with inner content
     t = re.sub(r'\\text\{([^}]*)\}', r'\1', t)
-    t = re.sub(r'\\hat\{\\beta\}_\{([^}]*)\}', r'β_\1', t)
-    t = t.replace(r'\rho', 'ρ').replace(r'\tau^2', 'τ²').replace(r'\tau', 'τ')
-    t = t.replace(r'\chi^2', 'χ²').replace(r'\Delta', 'Δ').replace(r'\beta', 'β')
+    # Replace \bar{r} and \hat{\beta}
+    t = t.replace(r'\bar{r}', 'r\u0304')
+    t = t.replace(r'\hat{\beta}', '\u03b2\u0302')
+    # Replace Greek & math operators
+    t = t.replace(r'\rho', 'ρ').replace(r'\tau', 'τ').replace(r'\beta', 'β')
+    t = t.replace(r'\chi', 'χ').replace(r'\Delta', 'Δ')
     t = t.replace(r'\ge', '≥').replace(r'\le', '≤').replace(r'\times', '×').replace(r'\pm', '±')
-    t = t.replace(r'\log_2', 'log2').replace(r'I^2', 'I²')
-    t = re.sub(r'\^\{([^}]*)\}', r'(\1)', t)
-    t = re.sub(r'_\{([^}]*)\}', r'_\1', t)
+    t = t.replace(r'\in', '∈').replace(r'\log', 'log')
     t = t.replace('--', '–')
+    # Replace minus sign inside math blocks $...$ before numbers or variables
+    def fix_math_span(m):
+        s = m.group(1)
+        s = re.sub(r'(?<![a-zA-Z])-(?=[0-9a-zA-Z\\])', '−', s)
+        s = s.replace(' - ', ' − ')
+        return s
+    t = re.sub(r'\$([^$]+)\$', fix_math_span, t)
     t = t.replace('$', '')
+    # Strip markdown bold/italic/code markers
     t = re.sub(r'\*\*([^*]+)\*\*', r'\1', t)
-    t = re.sub(r'\*([^*]+)\*', r'\1', t)
+    t = re.sub(r'(?<!^)\*([^*]+)\*', r'\1', t)
     t = re.sub(r'`([^`]+)`', r'\1', t)
     return t
+
+# Tokenize into normal text, superscript ^{...} or ^x, and subscript _{...} or _x (only for math subscripts, not snake_case identifiers!)
+MATH_SUB_SUP_RE = re.compile(
+    r'(\^\{[^}]+\}|\^[0-9\+\-−]+|_\{[^}]+\}|(?<=\blog)_[0-9]+|(?<=[τβχqIrn\u0302\u0304])_[0-9a-zA-Z]+)'
+)
+
+def add_formatted_runs(paragraph, raw_text):
+    t = pre_clean_math(raw_text)
+    pos = 0
+    for m in MATH_SUB_SUP_RE.finditer(t):
+        if m.start() > pos:
+            paragraph.add_run(t[pos:m.start()])
+        tok = m.group(0)
+        if tok.startswith('^'):
+            val = tok[2:-1] if tok.startswith('^{') else tok[1:]
+            val = val.replace('-', '−')
+            r = paragraph.add_run(val)
+            r.font.superscript = True
+        elif tok.startswith('_'):
+            val = tok[2:-1] if tok.startswith('_{') else tok[1:]
+            r = paragraph.add_run(val)
+            r.font.subscript = True
+        pos = m.end()
+    if pos < len(t):
+        paragraph.add_run(t[pos:])
 
 def md_to_docx(md_path, docx_path):
     doc = docx.Document()
@@ -55,7 +93,10 @@ def md_to_docx(md_path, docx_path):
             for i, r in enumerate(data_rows):
                 for j, val in enumerate(r):
                     if j < n_cols:
-                        tbl.cell(i, j).text = clean_latex_and_md(val)
+                        cell = tbl.cell(i, j)
+                        cell.text = ""
+                        p = cell.paragraphs[0]
+                        add_formatted_runs(p, val)
         table_rows = []
         in_table = False
 
@@ -72,13 +113,19 @@ def md_to_docx(md_path, docx_path):
         if not s or s == "---":
             continue
         if s.startswith("# "):
-            doc.add_heading(clean_latex_and_md(s[2:]), level=1)
+            p = doc.add_heading("", level=1)
+            add_formatted_runs(p, s[2:])
         elif s.startswith("## "):
-            doc.add_heading(clean_latex_and_md(s[3:]), level=2)
+            p = doc.add_heading("", level=2)
+            add_formatted_runs(p, s[3:])
         elif s.startswith("### "):
-            doc.add_heading(clean_latex_and_md(s[4:]), level=3)
+            p = doc.add_heading("", level=3)
+            add_formatted_runs(p, s[4:])
         else:
-            doc.add_paragraph(clean_latex_and_md(s))
+            s_clean = re.sub(r'^\s*\*\s+', '', s)
+            s_clean = re.sub(r'^\s*[0-9]+\.\s+', '', s_clean) if not s.startswith("1. Bray") and not re.match(r'^[0-9]+\.\s+[A-Z][a-z]+ [A-Z]', s) else s
+            p = doc.add_paragraph()
+            add_formatted_runs(p, s_clean)
 
     if in_table:
         flush_table()
@@ -87,15 +134,11 @@ def md_to_docx(md_path, docx_path):
     print(f"Saved Word document: {docx_path}", flush=True)
 
 if __name__ == "__main__":
-    dl_ms_md = os.path.join(DL_DIR, "Revised_Manuscript_PONE-D-26-45676 (1).md")
-    dl_resp_md = os.path.join(DL_DIR, "Response_to_Reviewers_PONE-D-26-45676 (1).md")
     art_ms_md = os.path.join(ART_DIR, "Revised_Manuscript_PONE-D-26-45676.md")
     art_resp_md = os.path.join(ART_DIR, "Response_to_Reviewers_PONE-D-26-45676.md")
 
-    shutil.copy2(dl_ms_md, art_ms_md)
-    shutil.copy2(dl_resp_md, art_resp_md)
-    shutil.copy2(dl_ms_md, os.path.join(SUB_DIR, "Revised_Manuscript_PONE-D-26-45676.md"))
-    shutil.copy2(dl_resp_md, os.path.join(SUB_DIR, "Response_to_Reviewers_PONE-D-26-45676.md"))
+    shutil.copy2(art_ms_md, os.path.join(SUB_DIR, "Revised_Manuscript_PONE-D-26-45676.md"))
+    shutil.copy2(art_resp_md, os.path.join(SUB_DIR, "Response_to_Reviewers_PONE-D-26-45676.md"))
 
     ms_docx_sub = os.path.join(SUB_DIR, "Revised_Manuscript_Clean_PONE-D-26-45676.docx")
     resp_docx_sub = os.path.join(SUB_DIR, "Response_to_Reviewers_PONE-D-26-45676.docx")
@@ -103,9 +146,4 @@ if __name__ == "__main__":
     md_to_docx(art_resp_md, resp_docx_sub)
 
     shutil.copy2(ms_docx_sub, os.path.join(REPO_MS_DIR, "Manuscript.docx"))
-    try:
-        shutil.copy2(ms_docx_sub, os.path.join(DL_DIR, "Revised_Manuscript_Clean_PONE-D-26-45676 (1).docx"))
-        shutil.copy2(resp_docx_sub, os.path.join(DL_DIR, "Response_to_Reviewers_PONE-D-26-45676 (1).docx"))
-    except PermissionError:
-        pass
-    print("Synced all Markdown and Word files to submission_files and repo/manuscript.", flush=True)
+    print("Synced clean Markdown and Word files to submission_files and repo/manuscript/Manuscript.docx.", flush=True)
