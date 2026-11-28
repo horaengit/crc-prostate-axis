@@ -35,7 +35,7 @@ transcriptional construct rather than independent biological validation.
 ## Structure
 
 ```
-notebooks/      Pipeline notebooks, in run order (01–19)
+notebooks/      Analysis notebooks, numbered 01–20 in run order
 results/        Derived-data files produced by the notebooks
 figures/        Manuscript figures
 manuscript/     Manuscript (.docx)
@@ -56,15 +56,18 @@ retrieve them from the sources above.
 
 ## Reproduce
 
-Run the notebooks in order in Google Colab with a Google Drive working folder.
-Notebooks 01–04 download data; 05 builds CRC-like labels; 06 trains the
-classifier; 07 repeats the analysis without immunoglobulin/HLA genes; 08 computes
-SHAP; 09–13 run and save the two external validations; 14 runs the neural (MLP+LoRA) benchmark; 15 regenerates the main figures;
-16 performs gene-set enrichment, driver-alteration association, and
+Run the notebooks in numerical order (01–20) in Google Colab with a Google
+Drive working folder. Notebooks 01–04 download data; 05 builds CRC-like labels;
+06 trains the classifier; 07 repeats the analysis without immunoglobulin/HLA
+genes; 08 computes SHAP; 09–13 run and save the two external validations; 14
+runs the neural (MLP+LoRA) benchmark; 15 regenerates the main figures; 16
+performs gene-set enrichment, driver-alteration association, and
 threshold-sensitivity analysis; 17 computes proliferation-marker correlation
 and prepares clinical fields; 18 runs progression-free survival and
-molecular-subtype association; and 19 compares the CRC-like axis against
-proliferation signatures. Adjust the Drive paths at the top of each notebook.
+molecular-subtype association; 19 compares the CRC-like axis against
+proliferation signatures; and 20 evaluates robustness across signature size,
+feature count, and ERG-fusion status. Adjust the Drive paths at the top of each
+notebook as needed.
 
 ## Software
 
@@ -73,5 +76,6 @@ peft, GEOparse, requests. See `requirements.txt`.
 
 ## License
 
-MIT (`LICENSE`). Derived-data files in `results/` are provided for reproducibility;
-the underlying datasets remain subject to their original providers' terms.
+MIT (`LICENSE`). Derived-data files in `results/` are provided for
+reproducibility; the underlying datasets remain subject to their original
+providers' terms.
