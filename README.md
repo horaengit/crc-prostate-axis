@@ -79,8 +79,11 @@ figures/
 34. `carryover_4_proliferation_benchmarks_n497.csv` — Correlations with six canonical cell-cycle markers (`MKI67`, `PCNA`, `TOP2A`, `CCNB1`, `BUB1`, `CDK1`), three proliferation signatures (`E2F`, `G2M`, `MYC`), and proliferation-only 5-fold classifier AUROC on $n = 497$ (`S1 Fig`).
 35. `carryover_5_tcga_8class_subtype_breakdown_n497.csv` — Subtype-specific CRC-like-high proportions across the 8-class TCGA molecular taxonomy on deduplicated `TCGA-PRAD` ($n = 333$ subtyped patients).
 36. `carryover_6_robustness_and_erg_negative_n497.csv` — `ERG`-fusion-negative 5-fold classifier AUROC ($n = 181$), quantile threshold sensitivity (50th, 66.7th, 70th, 75th percentiles), feature-count sensitivity ($2,000$ vs. $5,000$ genes), and signature-size sensitivity ($100$, $250$, $400$, $500$ genes) on $n = 497$ (`S1 Fig`).
-37. `ai_benchmark_results.csv` — Supplementary benchmark of the *de novo* low-rank-parameterized multilayer perceptron (`MLP`) against classical classifiers (`S7 Table`).
-38. `shap_gene_importance_noimmune.csv` — Non-signature linear `SHAP` feature attribution table for the deduplicated `TCGA-PRAD` locked 1,000-gene classifiers ($n = 497$; `Fig 4`).
+37. `shap_gene_importance_noimmune.csv` — Non-signature linear `SHAP` feature attribution table for the deduplicated `TCGA-PRAD` locked 1,000-gene classifiers ($n = 497$; `Fig 4`).
+38. `r2_m1_random_signature_null_1000_erg_resid.csv` — 1,000-permutation random 400-gene signature null distribution for original and 6-control-residualized `ERG` associations in `TCGA-PRAD` (`Table 3`).
+39. `m8_pfi_component_decomposition.csv` — Component-specific `TCGA-PRAD` PFI multivariable Cox decomposition (pan-epithelial PC1 vs. residual CRC and six control epithelial cancers; `S7 Table`).
+40. `r1_1_external_bcr_meta_and_penalized.csv` — External BCR `REML-HKSJ` pooled meta-analysis, Ridge-penalized Cox sensitivity, and $\Delta\text{C-index}$ bootstrap CIs (`S7 Table`).
+41. `m3_missing_gene_pattern_simulation.csv` — `TCGA-PRAD` missing-gene pattern simulation masking unmeasured external platform genes (`S7 Table`).
 
 ---
 
