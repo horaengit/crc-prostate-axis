@@ -112,10 +112,10 @@ if __name__ == "__main__":
     ax1.bar(x + w/2, y2, width=w, yerr=err2, capsize=3.5, color="#27ae60", label="Microenvironment-adjusted label")
     ax1.set_xticks(x)
     ax1.set_xticklabels(models_short, fontsize=8.5)
-    ax1.set_ylim(0.5, 1.02)
+    ax1.set_ylim(0.5, 1.08)
     ax1.set_ylabel("Out-of-fold AUROC (with 95% bootstrap CI)", fontsize=9.5)
     ax1.set_title("A. Internal cross-validated discrimination (n=497)", fontsize=10.5, fontweight="bold")
-    ax1.legend(fontsize=8.5, frameon=False, loc="lower right")
+    ax1.legend(fontsize=8.5, frameon=False, loc="upper right", ncol=1)
 
     # Calibration curve (10 bins) for out-of-fold predictions
     for col_p, col_y, lbl_c, clr in [
@@ -134,17 +134,28 @@ if __name__ == "__main__":
     save_fig_both(fig, "Fig3_internal_performance_and_calibration")
 
     # =========================================================================
-    # Fig 4: SHAP Top Contributors (Immune-Depleted Model)
+    # Fig 4: LinearSHAP Top Contributors in Deduplicated n=497 Locked 1,000-Gene Classifier
     # =========================================================================
-    shap_df = pd.read_csv(os.path.join(REPO_DIR, "results", "interpretation", "shap_gene_importance_noimmune.csv")).head(20)
-    fig, ax = plt.subplots(figsize=(7.2, 5.8))
-    colors_s = ["#c0392b" if v > 0 else "#2471a3" for v in shap_df["mean_signed_shap"]]
-    ax.barh(range(len(shap_df)), shap_df["mean_abs_shap"].to_numpy(), color=colors_s, height=0.7)
-    ax.set_yticks(range(len(shap_df)))
-    ax.set_yticklabels(shap_df["gene_symbol"].to_numpy(), fontsize=9)
-    ax.invert_yaxis()
-    ax.set_xlabel("Mean |SHAP value| (red: positive, blue: negative contribution)", fontsize=9.5)
-    ax.set_title("Top 20 non-signature feature attributions (immune-depleted model)", fontsize=10.5, fontweight="bold")
+    shap_full = pd.read_csv(os.path.join(OUT_DIR, "shap_gene_importance_noimmune.csv"))
+    shap_adj20 = shap_full.sort_values("mean_abs_shap", ascending=False).head(20)
+    shap_raw20 = shap_full.sort_values("mean_abs_shap_raw_trained", ascending=False).head(20)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 5.8))
+    colors_a = ["#c0392b" if v > 0 else "#2471a3" for v in shap_adj20["mean_signed_shap"]]
+    ax1.barh(range(len(shap_adj20)), shap_adj20["mean_abs_shap"].to_numpy(), color=colors_a, height=0.7)
+    ax1.set_yticks(range(len(shap_adj20)))
+    ax1.set_yticklabels(shap_adj20["gene_symbol"].to_numpy(), fontsize=8.8)
+    ax1.invert_yaxis()
+    ax1.set_xlabel("Mean |LinearSHAP value| (red: positive, blue: negative)", fontsize=9.2)
+    ax1.set_title("A. Microenvironment-adjusted locked model (n=497)", fontsize=10.2, fontweight="bold")
+
+    colors_r = ["#c0392b" if v > 0 else "#2471a3" for v in shap_raw20["mean_signed_shap_raw_trained"]]
+    ax2.barh(range(len(shap_raw20)), shap_raw20["mean_abs_shap_raw_trained"].to_numpy(), color=colors_r, height=0.7)
+    ax2.set_yticks(range(len(shap_raw20)))
+    ax2.set_yticklabels(shap_raw20["gene_symbol"].to_numpy(), fontsize=8.8)
+    ax2.invert_yaxis()
+    ax2.set_xlabel("Mean |LinearSHAP value| (red: positive, blue: negative)", fontsize=9.2)
+    ax2.set_title("B. Unadjusted raw ssGSEA locked model (n=497)", fontsize=10.2, fontweight="bold")
     fig.tight_layout()
     save_fig_both(fig, "Fig4_SHAP_importance")
 
@@ -245,7 +256,8 @@ if __name__ == "__main__":
     ax1.scatter(sub_n["Spearman_with_Prolif"], np.log2(sub_n["ERG_OR"]), s=90,
                 c=["#c0392b", "#e74c3c", "#2471a3", "#2980b9", "#27ae60", "#8e44ad", "#f39c12", "#16a085"], zorder=4)
     for _, r in sub_n.iterrows():
-        ax1.annotate(r["Signature"], (r["Spearman_with_Prolif"] + 0.012, np.log2(r["ERG_OR"]) + 0.03), fontsize=9, fontweight="bold")
+        dy = 0.05 if r["Signature"] == "BRCA" else (-0.09 if r["Signature"] == "BLCA" else 0.03)
+        ax1.annotate(r["Signature"], (r["Spearman_with_Prolif"] + 0.012, np.log2(r["ERG_OR"]) + dy), fontsize=9, fontweight="bold")
     ax1.axhline(0, color="k", linestyle="--", lw=0.7, label="Null ERG association (OR = 1.0)")
     ax1.set_xlabel("Correlation with proliferation signature (Spearman ρ)", fontsize=9.5)
     ax1.set_ylabel("log2 Odds Ratio for ERG fusion enrichment", fontsize=9.5)
@@ -368,13 +380,13 @@ if __name__ == "__main__":
     ax2.invert_yaxis()
     ax2.set_xlabel("Hazard Ratio for Biochemical Recurrence (per SD of CRC-like score)", fontsize=9.5)
     ax2.set_title("B. Orthogonal clinical endpoint (BCR) across external cohorts", fontsize=9.8, fontweight="bold")
-    ax2.legend(fontsize=8.5, frameon=False, loc="lower right")
+    ax2.legend(fontsize=8.5, frameon=False, loc="center right")
     fig.tight_layout()
     save_fig_both(fig, "S2_Fig_Survival_PFI_and_External_BCR")
 
     # Copy all CSV outputs into zenodo_deposit_package and sync into repo
     shutil.copy2(os.path.join(REPO_DIR, "results", "prostate", "ai_benchmark_results.csv"), os.path.join(OUT_DIR, "ai_benchmark_results.csv"))
-    shutil.copy2(os.path.join(REPO_DIR, "results", "interpretation", "shap_gene_importance_noimmune.csv"), os.path.join(OUT_DIR, "shap_gene_importance_noimmune.csv"))
+    shutil.copy2(os.path.join(OUT_DIR, "shap_gene_importance_noimmune.csv"), os.path.join(REPO_DIR, "results", "interpretation", "shap_gene_importance_noimmune.csv"))
     repo_rev_res = os.path.join(REPO_DIR, "results", "revision")
     repo_rev_fig = os.path.join(REPO_DIR, "figures", "revision")
     repo_rev_scr = os.path.join(REPO_DIR, "revision_scripts")

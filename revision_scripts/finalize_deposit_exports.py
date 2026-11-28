@@ -249,27 +249,40 @@ if __name__ == "__main__":
     prad_sing_adj = prad_sing_raw - X_est_sing[:, 1:] @ beta_sing_frozen[1:]
     tau_frozen_raw_sing = float(np.quantile(prad_sing_raw, 0.70))
     tau_frozen_adj_sing = float(np.quantile(prad_sing_adj, 0.70))
+    tau_frozen_adj_centered = float(tau_frozen_adj_sing - beta_sing_frozen[0])
     tau_adj_ssgsea = float(np.quantile(sc_adj, 0.70))
-    print(f"Discovery 70th-percentile cutoffs (n=497): tau_adj (ssGSEA) = {tau_adj_ssgsea:.6f} (0.446), tau_sing_raw = {tau_frozen_raw_sing:.6f} (0.0884), tau_sing_adj_uncentered = {tau_frozen_adj_sing:.6f} (0.1945)")
+    print(f"Discovery 70th-percentile cutoffs (n=497): tau_adj (ssGSEA) = {tau_adj_ssgsea:.6f} (0.446), tau_sing_raw (symbol) = {tau_frozen_raw_sing:.6f} (0.0673), tau_sing_adj_uncentered = {tau_frozen_adj_sing:.6f} (0.1945), tau_sing_adj_centered = {tau_frozen_adj_centered:.6f} (0.0108)")
     print(f"Discovery singscore ESTIMATE residualization betas: intercept={beta_sing_frozen[0]:.6f}, beta_stromal={beta_sing_frozen[1]:.6f}, beta_immune={beta_sing_frozen[2]:.6f}", flush=True)
 
     ext_csv_path = os.path.join(OUT_DIR, "external_validation_comprehensive.csv")
     ext_df = pd.read_csv(ext_csv_path)
-    ext_df["Discovery_Frozen_Singscore_Raw_Tau"] = [tau_frozen_raw_sing if "Discovery-Frozen" in s else np.nan for s in ext_df["Scheme"]]
-    ext_df["Discovery_Frozen_Singscore_Adj_Tau"] = [tau_frozen_adj_sing if "Discovery-Frozen" in s else np.nan for s in ext_df["Scheme"]]
-    if "Discovery_Frozen_Cutoff_Tau" in ext_df.columns:
-        ext_df = ext_df.drop(columns=["Discovery_Frozen_Cutoff_Tau"])
+    for col_old in ["Discovery_Frozen_Cutoff_Tau", "Discovery_Frozen_Singscore_Raw_Tau", "Discovery_Frozen_Singscore_Adj_Tau"]:
+        if col_old in ext_df.columns:
+            ext_df = ext_df.drop(columns=[col_old])
+    is_df_row = ext_df["Scheme"].str.contains("Discovery-Frozen")
+    ext_df["Discovery_Singscore_ESTIMATE_Intercept"] = np.where(is_df_row, float(beta_sing_frozen[0]), np.nan)
+    ext_df["Discovery_Singscore_ESTIMATE_Beta_Stromal"] = np.where(is_df_row, float(beta_sing_frozen[1]), np.nan)
+    ext_df["Discovery_Singscore_ESTIMATE_Beta_Immune"] = np.where(is_df_row, float(beta_sing_frozen[2]), np.nan)
+    ext_df["Discovery_Singscore_Uncentered_Tau70"] = np.where(is_df_row, tau_frozen_adj_sing, np.nan)
+    ext_df["Discovery_Singscore_Centered_Tau70"] = np.where(is_df_row, tau_frozen_adj_centered, np.nan)
+    ext_df["Discovery_Singscore_Unadjusted_Tau70"] = np.where(is_df_row, tau_frozen_raw_sing, np.nan)
     ext_df.to_csv(ext_csv_path, index=False)
-    print("Updated external_validation_comprehensive.csv with Discovery_Frozen_Singscore_Raw_Tau (0.088425) and Discovery_Frozen_Singscore_Adj_Tau (0.194538)", flush=True)
+    print("Updated external_validation_comprehensive.csv with all 6 discovery-frozen residualization and cutoff parameters", flush=True)
 
-    # Check LinearSHAP on n=497 locked 1,000-gene model
-    # For standardized linear model f(z) = b0 + sum(w_j * z_ij), exact LinearSHAP phi_ij = w_j * (z_ij - mean(z_j)) = w_j * z_ij
+    # Export LinearSHAP on n=497 locked 1,000-gene model directly to shap_gene_importance_noimmune.csv
     shap_adj_mat = X_tr_z * clf_locked_z.coef_[0][None, :]
     shap_raw_mat = X_tr_z * clf_locked_z_raw.coef_[0][None, :]
     mean_abs_adj = np.abs(shap_adj_mat).mean(axis=0)
     mean_abs_raw = np.abs(shap_raw_mat).mean(axis=0)
-    top_idx_adj = np.argsort(mean_abs_adj)[::-1][:10]
-    top_idx_raw = np.argsort(mean_abs_raw)[::-1][:10]
-    print("Top 10 LinearSHAP contributors in n=497 locked 1,000-gene model (adj-trained):", [locked_1000_syms[i] for i in top_idx_adj])
-    print("Top 10 LinearSHAP contributors in n=497 locked 1,000-gene model (raw-trained):", [locked_1000_syms[i] for i in top_idx_raw], flush=True)
+    shap_out = pd.DataFrame({
+        "gene_symbol": locked_1000_syms,
+        "mean_abs_shap": mean_abs_adj,
+        "mean_signed_shap": clf_locked_z.coef_[0],
+        "coef_zscore_adj_trained": clf_locked_z.coef_[0],
+        "mean_abs_shap_raw_trained": mean_abs_raw,
+        "mean_signed_shap_raw_trained": clf_locked_z_raw.coef_[0],
+        "coef_zscore_raw_trained": clf_locked_z_raw.coef_[0],
+    }).sort_values("mean_abs_shap", ascending=False)
+    shap_out.to_csv(os.path.join(OUT_DIR, "shap_gene_importance_noimmune.csv"), index=False)
+    print(f"Saved n=497 locked-model shap_gene_importance_noimmune.csv ({len(shap_out)} rows)", flush=True)
 
