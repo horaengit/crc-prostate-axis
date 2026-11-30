@@ -86,7 +86,7 @@ def bootstrap_delta_cindex(df, dur_col, ev_col, base_cols, add_cols, n_boot=500,
     arr_idx = np.arange(n)
     for _ in range(n_boot):
         b_idx = rng.choice(arr_idx, size=n, replace=True)
-        dfb = df.iloc[b_idx]
+        dfb = df.iloc[b_idx].reset_index(drop=True)
         if dfb[ev_col].sum() < 5:
             continue
         try:
@@ -587,4 +587,43 @@ if __name__ == "__main__":
     or_u_noets, rho_u_noets = eval_erg(sc_u_noets_adj)
     print(f"CRC (ESTIMATE-adj singscore) full: OR={obs_sing_or:.3f}, rho={obs_sing_rho:.3f} -> excluding ETS ({in_crc400}): OR={or_noets:.3f}, rho={rho_noets:.3f}")
     print(f"CRC-unique 211 excluding ETS ({in_crc211}): OR={or_u_noets:.3f}, rho={rho_u_noets:.3f}")
+
+    # =========================================================================
+    # 7. WITHIN-COHORT TCGA-PRAD ERG-FUSION DEG OVERLAP ENRICHMENT (r2_m1_erg_target_enrichment.csv)
+    # =========================================================================
+    print("\n=== 7. WITHIN-COHORT TCGA-PRAD ERG-FUSION DEG OVERLAP ENRICHMENT ===", flush=True)
+    bg_genes = set(expr_sym.index[keep_sym])
+    erg_pos = valid_erg & (erg_vec == 1.0)
+    erg_neg = valid_erg & (erg_vec == 0.0)
+    X_bg = logcpm_sym.loc[sorted(bg_genes)]
+    lfc_erg = X_bg.iloc[:, erg_pos].mean(axis=1) - X_bg.iloc[:, erg_neg].mean(axis=1)
+    _, p_erg_deg = stats.ttest_ind(X_bg.iloc[:, erg_pos].to_numpy(), X_bg.iloc[:, erg_neg].to_numpy(), axis=1, equal_var=False)
+    fdr_erg_deg = bh_fdr(p_erg_deg)
+    erg_deg_df = pd.DataFrame({"gene": X_bg.index, "lfc": lfc_erg.to_numpy(), "p": p_erg_deg, "fdr": fdr_erg_deg})
+    erg_up_set = set(erg_deg_df[(erg_deg_df.fdr < 0.05) & (erg_deg_df.lfc > 0.5)]["gene"])
+    erg_dn_set = set(erg_deg_df[(erg_deg_df.fdr < 0.05) & (erg_deg_df.lfc < -0.5)]["gene"])
+    erg_all_set = erg_up_set | erg_dn_set
+    crc_up_bg = set(crc_up_s) & bg_genes
+    crc_dn_bg = set(crc_dn_s) & bg_genes
+    crc_u_up_bg = set(crc_uniq_up) & bg_genes
+    crc_u_dn_bg = set(crc_uniq_dn) & bg_genes
+    M_bg = len(bg_genes)
+    enr_rows = []
+    for sname, sset in [
+        ("CRC 400 Up", crc_up_bg), ("CRC 400 Down", crc_dn_bg), ("CRC 400 All", crc_up_bg | crc_dn_bg),
+        ("CRC-Unique 211 Up", crc_u_up_bg), ("CRC-Unique 211 Down", crc_u_dn_bg), ("CRC-Unique 211 All", crc_u_up_bg | crc_u_dn_bg),
+    ]:
+        for tname, tset in [("ERG-fusion Up DEGs", erg_up_set), ("ERG-fusion Down DEGs", erg_dn_set), ("ERG-fusion All DEGs", erg_all_set)]:
+            k_ov = len(sset & tset)
+            n_s, n_t = len(sset), len(tset)
+            exp_k = n_s * n_t / M_bg
+            enr_rows.append({
+                "Signature_Set": sname, "Target_Set": tname, "Background_N": M_bg,
+                "Sig_Size": n_s, "Target_Size": n_t, "Overlap_k": k_ov,
+                "Expected_k": round(exp_k, 2), "Fold_Enrichment": round(k_ov / exp_k, 2) if exp_k > 0 else np.nan,
+                "p_value": float(stats.hypergeom.sf(k_ov - 1, M_bg, n_t, n_s))
+            })
+    enr_df = pd.DataFrame(enr_rows)
+    enr_df["BH_FDR"] = bh_fdr(enr_df["p_value"].to_numpy())
+    enr_df.to_csv(os.path.join(OUT_DIR, "r2_m1_erg_target_enrichment.csv"), index=False)
     print("\n=== ALL PRIORITY 1 & 3 AUDIT ANALYSES COMPLETED ===", flush=True)

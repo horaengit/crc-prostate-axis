@@ -37,7 +37,7 @@ Code, locked classifier parameters, and derived data tables for the study:
 notebooks/          Original Colab pipeline notebooks (01–19)
 revision_scripts/   Standalone Python reproduction scripts for all v2.0 revision analyses
 results/
-  revision/         Complete set of 38 derived CSV tables & locked model weights (deposited on Zenodo)
+  revision/         Complete set of 42 derived CSV tables & locked model weights (deposited on Zenodo)
   signature/        Original signature outputs
   prostate/         Original TCGA-PRAD outputs
   external/         Original external validation outputs
@@ -84,7 +84,7 @@ figures/
 39. `m8_pfi_component_decomposition.csv` — Component-specific `TCGA-PRAD` PFI multivariable Cox decomposition (pan-epithelial PC1 vs. residual CRC and six control epithelial cancers; `S7 Table`).
 40. `r1_1_external_bcr_meta_and_penalized.csv` — External BCR `REML-HKSJ` pooled meta-analysis, Ridge-penalized Cox sensitivity, and $\Delta\text{C-index}$ bootstrap CIs (`S7 Table`).
 41. `m3_missing_gene_pattern_simulation.csv` — `TCGA-PRAD` missing-gene pattern simulation masking unmeasured external platform genes (`S7 Table`).
-42. `r2_m1_erg_target_enrichment.csv` — Hypergeometric overlap enrichment (with BH-FDR) between the CRC 400-gene / CRC-unique 211-gene signatures and `TCGA-PRAD` `ERG`-fusion DEGs (`S7 Table`).
+42. `r2_m1_erg_target_enrichment.csv` — Within-cohort hypergeometric overlap enrichment (with BH-FDR) between the CRC 400-gene / CRC-unique 211-gene signatures and `TCGA-PRAD` `ERG`-fusion-associated DEGs (`S7 Table`).
 
 ---
 

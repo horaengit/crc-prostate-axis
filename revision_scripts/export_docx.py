@@ -75,7 +75,7 @@ def add_line_and_page_numbers(doc):
         sectPr = section._sectPr
         lnNum = OxmlElement("w:lnNumType")
         lnNum.set(qn("w:countBy"), "1")
-        lnNum.set(qn("w:restart"), "continuous")
+        lnNum.set(qn("w:restart"), "newPage")
         sectPr.append(lnNum)
         # Add page number to footer
         footer = section.footer
