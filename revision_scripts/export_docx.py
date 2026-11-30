@@ -68,11 +68,39 @@ def add_formatted_runs(paragraph, raw_text):
     if pos < len(t):
         paragraph.add_run(t[pos:])
 
-def md_to_docx(md_path, docx_path):
+def add_line_and_page_numbers(doc):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    for section in doc.sections:
+        sectPr = section._sectPr
+        lnNum = OxmlElement("w:lnNumType")
+        lnNum.set(qn("w:countBy"), "1")
+        lnNum.set(qn("w:restart"), "continuous")
+        sectPr.append(lnNum)
+        # Add page number to footer
+        footer = section.footer
+        fp = footer.paragraphs[0]
+        fp.alignment = docx.enum.text.WD_ALIGN_PARAGRAPH.CENTER
+        run = fp.add_run()
+        fld1 = OxmlElement("w:fldChar")
+        fld1.set(qn("w:fldCharType"), "begin")
+        instr = OxmlElement("w:instrText")
+        instr.set(qn("xml:space"), "preserve")
+        instr.text = " PAGE "
+        fld2 = OxmlElement("w:fldChar")
+        fld2.set(qn("w:fldCharType"), "end")
+        run._r.append(fld1)
+        run._r.append(instr)
+        run._r.append(fld2)
+
+
+def md_to_docx(md_path, docx_path, add_numbers=False):
     doc = docx.Document()
     style = doc.styles["Normal"]
     style.font.name = "Times New Roman"
     style.font.size = Pt(11)
+    if add_numbers:
+        add_line_and_page_numbers(doc)
 
     with open(md_path, "r", encoding="utf-8") as f:
         lines = f.readlines()
@@ -142,8 +170,8 @@ if __name__ == "__main__":
 
     ms_docx_sub = os.path.join(SUB_DIR, "Revised_Manuscript_Clean_PONE-D-26-45676.docx")
     resp_docx_sub = os.path.join(SUB_DIR, "Response_to_Reviewers_PONE-D-26-45676.docx")
-    md_to_docx(art_ms_md, ms_docx_sub)
-    md_to_docx(art_resp_md, resp_docx_sub)
+    md_to_docx(art_ms_md, ms_docx_sub, add_numbers=True)
+    md_to_docx(art_resp_md, resp_docx_sub, add_numbers=False)
 
     shutil.copy2(ms_docx_sub, os.path.join(REPO_MS_DIR, "Manuscript.docx"))
     print("Synced clean Markdown and Word files to submission_files and repo/manuscript/Manuscript.docx.", flush=True)
