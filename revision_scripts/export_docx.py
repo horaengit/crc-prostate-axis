@@ -44,9 +44,9 @@ def pre_clean_math(txt):
     t = re.sub(r'`([^`]+)`', r'\1', t)
     return t
 
-# Tokenize into normal text, superscript ^{...} or ^x, and subscript _{...} or _x (only for math subscripts, not snake_case identifiers!)
+# Tokenize into normal text, superscript ^{...} or ^x, and subscript _{...} or _x (ONLY standalone math symbols, NEVER filenames/study IDs!)
 MATH_SUB_SUP_RE = re.compile(
-    r'(\^\{[^}]+\}|\^[0-9\+\-−]+|_\{[^}]+\}|(?<=\blog)_[0-9]+|(?<=[τβχqIrn\u0302\u0304])_[0-9a-zA-Z]+)'
+    r'(\^\{[^}]+\}|\^[0-9\+\-−]+|_\{[^}]+\}|(?<=\blog)_[0-9]+(?![a-zA-Z0-9_])|(?<=[^a-zA-Z0-9_][τβχqIrn\u0302\u0304])_[0-9a-zA-Z]+(?![a-zA-Z0-9_]))'
 )
 
 def add_formatted_runs(paragraph, raw_text):
