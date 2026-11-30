@@ -4,7 +4,7 @@ Code, locked classifier parameters, and derived data tables for the study:
 > *"A reproducible colorectal-derived transcriptional axis in prostate cancer captures a shared epithelial dedifferentiation program with ETS-associated specificity: Cross-platform machine-learning characterization using public data"* (PLOS ONE, `PONE-D-26-45676`).
 
 * **GitHub Repository**: https://github.com/horaengit/crc-prostate-axis (release tag `v2.0-revision`)
-* **Zenodo Permanent Archive**: https://doi.org/10.5281/zenodo.24616277
+* **Zenodo Permanent Archive**: https://doi.org/10.5281/zenodo.24616276
 
 ---
 
@@ -48,7 +48,7 @@ figures/
 
 ---
 
-## Inventory of Derived Data Tables in `results/revision/` (and Zenodo Deposit `10.5281/zenodo.24616277`)
+## Inventory of Derived Data Tables in `results/revision/` (and Zenodo Deposit `10.5281/zenodo.24616276`)
 
 1. `crc_meta_DE_full_with_I2.csv` — Genome-wide random-effects meta-analysis across `TCGA-COAD`, `TCGA-READ`, and `GSE50760` ($27,189$ genes) with $\tau^2$, $I^2$, Cochran's $Q$, and BH-FDR $q$-values.
 2. `crc_meta_signature_400_with_I2.csv` — The 400-gene CRC meta-signature ($200\text{ up} / 200\text{ down}$) with cohort-specific and meta-analytic statistics ($\tau^2$, $I^2$).

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code or derived data, please cite the associated manuscript and Zenodo archive."
-title: "A reproducible colorectal-derived transcriptional axis in prostate cancer captures a shared epithelial dedifferentiation program with ETS-associated specificity: Cross-platform machine-learning characterization using public data"
+title: "A colorectal-derived transcriptional axis in prostate cancer: Cross-cohort reproducibility and association with ERG fusion"
 authors:
   - family-names: "Park"
     given-names: "Sun Gu"
@@ -16,8 +16,8 @@ authors:
     given-names: "Taeyeon"
   - family-names: "Park"
     given-names: "Min Gu"
-version: "2.0.0"
-doi: "10.5281/zenodo.24616277"
-date-released: 2026-11-28
+version: "2.0.1"
+doi: "10.5281/zenodo.24616276"
+date-released: 2026-11-30
 license: MIT
 repository-code: "https://github.com/horaengit/crc-prostate-axis"

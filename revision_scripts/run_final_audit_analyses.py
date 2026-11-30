@@ -626,4 +626,34 @@ if __name__ == "__main__":
     enr_df = pd.DataFrame(enr_rows)
     enr_df["BH_FDR"] = bh_fdr(enr_df["p_value"].to_numpy())
     enr_df.to_csv(os.path.join(OUT_DIR, "r2_m1_erg_target_enrichment.csv"), index=False)
+
+    # =========================================================================
+    # 8. STRICT IN-FOLD ESTIMATE RESIDUALIZATION + 70TH-PERCENTILE CUTOFF + VARIANCE FILTER CV SENSITIVITY
+    # =========================================================================
+    print("\n=== 8. IN-FOLD ESTIMATE + CUTOFF + VARIANCE-FILTER CV SENSITIVITY (n=497) ===", flush=True)
+    from sklearn.feature_selection import SelectKBest, f_classif
+    from sklearn.preprocessing import StandardScaler
+    from run_all_revision_analyses import is_immune
+    logcpm_gid = np.log2(expr_497 / expr_497.sum(axis=0) * 1e6 + 1.0)
+    crc_gids = set(crc_sig["gene_id"])
+    keep_min = (expr_497 >= 10).sum(axis=1) >= max(2, int(0.1 * expr_497.shape[1]))
+    no_imm = pd.Series([not is_immune(ID2SYM.get(g, "")) for g in expr_497.index], index=expr_497.index)
+    cand_gids = logcpm_gid.index[keep_min & no_imm & (~logcpm_gid.index.isin(crc_gids))]
+    X_infold = logcpm_gid.loc[cand_gids].T.to_numpy()
+    raw_crc_497 = scores_raw["CRC"].to_numpy()
+    oof_p_if = np.zeros(len(samples_497))
+    y_if_all = np.zeros(len(samples_497), dtype=int)
+    for tr, te in cv5.split(X_infold, y_adj_497):
+        b_tr, *_ = np.linalg.lstsq(X_est[tr], raw_crc_497[tr], rcond=None)
+        sc_tr = raw_crc_497[tr] - X_est[tr, 1:] @ b_tr[1:]
+        sc_te = raw_crc_497[te] - X_est[te, 1:] @ b_tr[1:]
+        thr_tr = np.quantile(sc_tr, 0.70)
+        y_tr = (sc_tr >= thr_tr).astype(int)
+        y_if_all[te] = (sc_te >= thr_tr).astype(int)
+        top2000 = np.argsort(X_infold[tr].var(axis=0))[-2000:]
+        sel = SelectKBest(f_classif, k=1000).fit(X_infold[tr][:, top2000], y_tr)
+        sc_f = StandardScaler().fit(sel.transform(X_infold[tr][:, top2000]))
+        clf_f = LogisticRegression(penalty="l2", solver="liblinear", C=0.05, max_iter=1000).fit(sc_f.transform(sel.transform(X_infold[tr][:, top2000])), y_tr)
+        oof_p_if[te] = clf_f.predict_proba(sc_f.transform(sel.transform(X_infold[te][:, top2000])))[:, 1]
+    print(f"In-fold ESTIMATE+cutoff+varfilter+SelectKBest AUROC: vs in-fold label={roc_auc_score(y_if_all, oof_p_if):.3f}, vs full-cohort label={roc_auc_score(y_adj_497, oof_p_if):.3f}, label agreement={np.mean(y_if_all==y_adj_497)*100:.1f}%")
     print("\n=== ALL PRIORITY 1 & 3 AUDIT ANALYSES COMPLETED ===", flush=True)
