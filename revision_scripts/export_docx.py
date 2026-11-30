@@ -27,6 +27,7 @@ def pre_clean_math(txt):
     t = t.replace(r'\rho', 'ρ').replace(r'\tau', 'τ').replace(r'\beta', 'β')
     t = t.replace(r'\chi', 'χ').replace(r'\Delta', 'Δ')
     t = t.replace(r'\ge', '≥').replace(r'\le', '≤').replace(r'\times', '×').replace(r'\pm', '±')
+    t = t.replace(r'\approx', '≈').replace(r'\to', '→').replace(r'\sum', 'Σ').replace(r'\mathbb{I}', 'I')
     t = t.replace(r'\in', '∈').replace(r'\log', 'log')
     t = t.replace('--', '–')
     # Replace minus sign inside math blocks $...$ before numbers or variables
